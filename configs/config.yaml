@@ -1,0 +1,28 @@
+# Pipeline configuration. Paths relative to the repo root.
+
+data:
+  processed_dir: data/processed
+  artifacts_dir: data/artifacts
+  n_weeks: 26
+  seed: 42
+
+forecast:
+  test_weeks: 4
+  lgbm:
+    n_estimators: 250
+    learning_rate: 0.05
+    num_leaves: 31
+    verbose: -1
+
+service:
+  aht_seconds: 240          # average handle time
+  target_answer_seconds: 30 # service-level threshold
+  target_service_level: 0.8 # fraction answered within threshold
+  shrinkage: 0.3            # breaks/meetings/absence overhead on staffing
+
+simulation:
+  replications: 8
+  patience_mean_seconds: 120  # caller abandonment
+
+eval:
+  experiment_name: queuewise
