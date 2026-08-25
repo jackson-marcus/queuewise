@@ -1,5 +1,7 @@
 """Erlang-C math, forecaster quality, DES behavior, API contract."""
 
+import itertools
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -19,7 +21,7 @@ def test_erlang_c_known_values():
 
 def test_service_level_monotone_in_agents():
     levels = [service_level(120, 240, n, 30) for n in range(9, 20)]
-    assert all(b >= a - 1e-9 for a, b in zip(levels, levels[1:], strict=False))
+    assert all(b >= a - 1e-9 for a, b in itertools.pairwise(levels))
 
 
 def test_agents_required_hits_target():
