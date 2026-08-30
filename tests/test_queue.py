@@ -80,5 +80,20 @@ def test_api_staff_and_simulate(client):
     assert 0 <= rs.json()["mean_service_level"] <= 1
 
 
+def test_api_simulate_kernel(client):
+    r = client.post(
+        "/simulate/kernel",
+        json={"arrival_rate_per_hour": 120, "n_agents": 10, "duration_seconds": 3600},
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert body["clock"] == "virtual"
+    assert body["offered"] > 0
+    assert body["answered"] + body["abandoned"] == body["offered"]
+    assert 0.0 <= body["service_level"] <= 100.0
+    # Invalid payloads are rejected like the other endpoints.
+    assert client.post("/simulate/kernel", json={"arrival_rate_per_hour": 120}).status_code == 422
+
+
 def test_api_validates(client):
     assert client.get("/staff", params={"rate": -5}).status_code == 422
