@@ -90,7 +90,7 @@ def test_api_simulate_kernel(client):
     assert body["clock"] == "virtual"
     assert body["offered"] > 0
     assert body["answered"] + body["abandoned"] == body["offered"]
-    assert 0.0 <= body["service_level"] <= 100.0
+    assert 0.0 <= body["service_level"] <= 1.0
     # Invalid payloads are rejected like the other endpoints.
     assert client.post("/simulate/kernel", json={"arrival_rate_per_hour": 120}).status_code == 422
 
