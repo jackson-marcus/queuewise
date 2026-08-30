@@ -103,11 +103,13 @@ class KernelSimulationResult:
             "answered": self.answered,
             "abandoned": self.abandoned,
             "within_target": self.within_target_sla,
-            "service_level": round(self.service_level_pct, 4),
-            "abandon_rate": round(self.abandon_rate_pct, 4),
+            # Serialize as fractions (0-1) to match the analytic /simulate and
+            # /staff endpoints; the internal *_pct fields stay in percent.
+            "service_level": round(self.service_level_pct / 100.0, 4),
+            "abandon_rate": round(self.abandon_rate_pct / 100.0, 4),
             "avg_wait_seconds": round(self.avg_wait_seconds, 2),
             "max_wait_seconds": round(self.max_wait_seconds, 2),
-            "agent_occupancy": round(self.agent_occupancy_pct, 4),
+            "agent_occupancy": round(self.agent_occupancy_pct / 100.0, 4),
         }
 
 

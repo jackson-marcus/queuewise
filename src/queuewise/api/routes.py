@@ -1,4 +1,4 @@
-"""API routes: /staff, /simulate, /forecast-week, /health."""
+"""API routes: /staff, /simulate, /simulate/kernel, /forecast-week, /health."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from queuewise.kernel import CallCenterQueueSimulator
 from queuewise.models.staffing import FEATURES, agents_required
 from queuewise.settings import get_config, resolve_path
 from queuewise.simulation.des import simulate_replicated
@@ -22,6 +23,13 @@ router = APIRouter()
 class SimRequest(BaseModel):
     arrival_rate_per_hour: float = Field(gt=0, le=5000)
     n_agents: int = Field(ge=1, le=500)
+
+
+class KernelSimRequest(BaseModel):
+    arrival_rate_per_hour: float = Field(gt=0, le=5000)
+    n_agents: int = Field(ge=1, le=500)
+    duration_seconds: float = Field(default=3600.0, gt=0, le=86400)
+    seed: int = Field(default=42, ge=0)
 
 
 @functools.lru_cache(maxsize=1)
@@ -51,6 +59,34 @@ def simulate(request: SimRequest) -> dict:
         "arrival_rate_per_hour": request.arrival_rate_per_hour,
         "n_agents": request.n_agents,
         **simulate_replicated(request.arrival_rate_per_hour, request.n_agents),
+    }
+
+
+@router.post("/simulate/kernel")
+def simulate_kernel(request: KernelSimRequest) -> dict:
+    """Drives the injected-clock DES kernel (VirtualClock) end to end.
+
+    Unlike /simulate (analytic replication loop), this runs the standalone
+    M/M/c+G CallCenterQueueSimulator on the kernel's virtual timeline and
+    returns per-run service-level, abandonment and wait metrics.
+    """
+    cfg = get_config()
+    svc, sim_cfg = cfg["service"], cfg["simulation"]
+    sim = CallCenterQueueSimulator(
+        n_agents=request.n_agents,
+        mean_service_seconds=svc["aht_seconds"],
+        mean_patience_seconds=sim_cfg["patience_mean_seconds"],
+        target_answer_seconds=svc["target_answer_seconds"],
+        seed=request.seed,
+    )
+    sim.generate_poisson_arrivals(request.arrival_rate_per_hour, request.duration_seconds)
+    result = sim.run(request.duration_seconds)
+    return {
+        "arrival_rate_per_hour": request.arrival_rate_per_hour,
+        "n_agents": request.n_agents,
+        "duration_seconds": request.duration_seconds,
+        "clock": "virtual",
+        **result.as_dict(),
     }
 
 
