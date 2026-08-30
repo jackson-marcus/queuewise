@@ -17,8 +17,6 @@
 
 </div>
 
-> **Portfolio project.** Built to demonstrate queueing/simulation modelling and a clean forecast-to-validation pipeline on synthetic call data. Not hardened for production use.
-
 ---
 
 ## The problem
